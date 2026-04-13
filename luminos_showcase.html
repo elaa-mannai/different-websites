@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMINOS — Ambient Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300;0,400;0,700;1,300;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,200;0,9..40,300;0,9..40,400;1,9..40,200&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & TOKENS ─────────────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+:root{
+  --ink:#08070a;
+  --ink-soft:#1a1820;
+  --ink-mid:#2e2b38;
+  --surface:#f4f0ea;
+  --surface-warm:#ede8e0;
+  --surface-dim:#c8c2b8;
+  --amber:#e8a44a;
+  --amber-pale:#f5d49e;
+  --amber-glow:rgba(232,164,74,.18);
+  --violet:#6b4fa0;
+  --violet-pale:#b89fd4;
+  --teal:#2ec4a0;
+  --rose:#e05c7a;
+  --white:#fdfcfb;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'DM Mono',monospace;
+  --ease-out-expo:cubic-bezier(.16,1,.3,1);
+  --ease-in-out:cubic-bezier(.76,0,.24,1);
+}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{background:var(--ink);color:var(--surface);font-family:var(--font-body);cursor:none;overflow-x:hidden}
+
+/* ─── CUSTOM CURSOR ──────────────────────────────────────────── */
+#cur{position:fixed;width:6px;height:6px;background:var(--amber);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s}
+#cur-trail{position:fixed;width:32px;height:32px;border:1px solid rgba(232,164,74,.45);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:transform .12s var(--ease-out-expo),width .3s,height .3s,border-color .3s}
+body:has(*:hover) #cur{width:8px;height:8px}
+.cursor-blend{mix-blend-mode:difference}
+
+/* ─── NOISE OVERLAY ──────────────────────────────────────────── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:500;opacity:.55}
+
+/* ─── NAV ────────────────────────────────────────────────────── */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;padding:2rem 4rem;display:flex;align-items:center;justify-content:space-between;transition:background .5s,backdrop-filter .5s}
+nav.scrolled{background:rgba(8,7,10,.7);backdrop-filter:blur(20px)}
+.nav-logo{font-family:var(--font-display);font-size:1.5rem;font-weight:300;letter-spacing:.12em;color:var(--white)}
+.nav-logo span{color:var(--amber)}
+.nav-links{display:flex;gap:3rem;list-style:none}
+.nav-links a{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(244,240,234,.5);text-decoration:none;transition:color .3s;font-weight:300}
+.nav-links a:hover{color:var(--amber)}
+.nav-cta{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;border:1px solid rgba(232,164,74,.4);color:var(--amber);padding:.7rem 2rem;text-decoration:none;transition:all .35s;font-weight:300;font-family:var(--font-body)}
+.nav-cta:hover{background:var(--amber);color:var(--ink)}
+
+/* ─── HERO ───────────────────────────────────────────────────── */
+#hero{height:100vh;position:relative;display:grid;place-items:center;overflow:hidden}
+.hero-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse 100% 90% at 60% 50%,#1a0f2e 0%,#08070a 65%)}
+/* orbiting light rings */
+.hero-rings{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ring{position:absolute;border-radius:50%;border:1px solid transparent;animation:ringPulse ease-in-out infinite}
+.ring-1{width:520px;height:520px;border-color:rgba(232,164,74,.12);animation-duration:8s;animation-delay:0s}
+.ring-2{width:700px;height:700px;border-color:rgba(107,79,160,.1);animation-duration:11s;animation-delay:-3s}
+.ring-3{width:900px;height:900px;border-color:rgba(46,196,160,.07);animation-duration:14s;animation-delay:-6s}
+.ring-4{width:1100px;height:1100px;border-color:rgba(232,164,74,.05);animation-duration:18s;animation-delay:-2s}
+@keyframes ringPulse{0%,100%{transform:scale(1) rotate(0deg);opacity:.6}50%{transform:scale(1.04) rotate(180deg);opacity:1}}
+
+/* product orb */
+.hero-orb-wrap{position:absolute;right:10%;top:50%;transform:translateY(-50%);width:420px;height:420px;opacity:0;animation:orbReveal 1.6s 1s var(--ease-out-expo) forwards}
+@keyframes orbReveal{to{opacity:1}}
+.hero-orb{width:100%;height:100%;position:relative}
+.orb-core{position:absolute;inset:30px;border-radius:50%;background:conic-gradient(from 0deg,#e8a44a,#6b4fa0,#2ec4a0,#e05c7a,#e8a44a);filter:blur(2px);animation:coreRotate 12s linear infinite}
+.orb-glass{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.25) 0%,rgba(255,255,255,.05) 40%,transparent 70%);backdrop-filter:blur(0px)}
+.orb-glow{position:absolute;inset:-60px;border-radius:50%;background:radial-gradient(circle,rgba(232,164,74,.25) 0%,rgba(107,79,160,.15) 40%,transparent 70%);animation:glowBreath 4s ease-in-out infinite}
+@keyframes coreRotate{to{transform:rotate(360deg)}}
+@keyframes glowBreath{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+
+/* floating specs around orb */
+.orb-spec{position:absolute;font-family:var(--font-mono);font-size:.62rem;color:rgba(232,164,74,.7);letter-spacing:.1em;white-space:nowrap;opacity:0;animation:specFadeIn .8s var(--ease-out-expo) forwards}
+.orb-spec::before{content:'—';margin-right:.5rem;color:rgba(232,164,74,.4)}
+.spec-a{top:12%;left:-80px;animation-delay:1.8s}
+.spec-b{top:35%;left:-100px;animation-delay:2s}
+.spec-c{bottom:30%;left:-90px;animation-delay:2.2s}
+.spec-d{bottom:12%;right:-70px;animation-delay:2.4s;text-align:right}
+.spec-d::before{display:none}
+.spec-d::after{content:'—';margin-left:.5rem;color:rgba(232,164,74,.4)}
+.spec-e{top:12%;right:-50px;animation-delay:2.1s;text-align:right}
+.spec-e::before{display:none}
+.spec-e::after{content:'—';margin-left:.5rem;color:rgba(232,164,74,.4)}
+@keyframes specFadeIn{to{opacity:1}}
+
+.hero-content{position:relative;z-index:2;padding-left:8%;max-width:600px}
+.hero-eyebrow{font-size:.65rem;letter-spacing:.55em;text-transform:uppercase;color:var(--amber);margin-bottom:2.5rem;opacity:0;transform:translateY(20px);animation:textUp .7s .4s var(--ease-out-expo) forwards}
+.hero-h1{font-family:var(--font-display);font-size:clamp(4.5rem,9vw,8.5rem);font-weight:300;line-height:.9;letter-spacing:-.03em;color:var(--white);margin-bottom:2rem;overflow:hidden}
+.hero-h1 .line{display:block;opacity:0;transform:translateY(100%);animation:lineUp .9s var(--ease-out-expo) forwards}
+.hero-h1 .line:nth-child(1){animation-delay:.5s}
+.hero-h1 .line:nth-child(2){animation-delay:.65s;font-style:italic;color:var(--amber-pale)}
+.hero-h1 .line:nth-child(3){animation-delay:.8s}
+.hero-tagline{font-size:.9rem;line-height:1.9;color:rgba(244,240,234,.5);font-weight:200;max-width:380px;margin-bottom:4rem;opacity:0;animation:textUp .7s 1.1s var(--ease-out-expo) forwards}
+.hero-actions{display:flex;gap:1.5rem;align-items:center;opacity:0;animation:textUp .7s 1.3s var(--ease-out-expo) forwards}
+.btn-hero{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;background:var(--amber);color:var(--ink);border:none;padding:1.1rem 3rem;cursor:pointer;font-family:var(--font-body);font-weight:400;transition:all .35s;position:relative;overflow:hidden}
+.btn-hero::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.2);transform:translateX(-100%);transition:transform .4s var(--ease-out-expo)}
+.btn-hero:hover::after{transform:translateX(0)}
+.btn-ghost{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,240,234,.5);background:none;border:none;cursor:pointer;font-family:var(--font-body);font-weight:300;display:flex;align-items:center;gap:.75rem;transition:color .3s}
+.btn-ghost:hover{color:var(--surface)}
+.btn-ghost-arrow{width:32px;height:1px;background:currentColor;position:relative;transition:width .3s}
+.btn-ghost:hover .btn-ghost-arrow{width:44px}
+
+@keyframes textUp{to{opacity:1;transform:translateY(0)}}
+@keyframes lineUp{to{opacity:1;transform:translateY(0)}}
+
+.hero-scroll{position:absolute;bottom:3.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1rem;opacity:0;animation:textUp .7s 1.8s var(--ease-out-expo) forwards}
+.scroll-track{width:1px;height:60px;background:linear-gradient(to bottom,var(--amber),transparent);animation:scrollAnim 1.8s 2.2s ease-in-out infinite}
+@keyframes scrollAnim{0%{transform:scaleY(0) translateY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ─── MARQUEE ────────────────────────────────────────────────── */
+.marquee-wrap{padding:1.5rem 0;background:#0d0b12;border-top:1px solid rgba(232,164,74,.1);border-bottom:1px solid rgba(232,164,74,.1);overflow:hidden}
+.marquee-track{display:flex;gap:4rem;animation:marqueeRoll 22s linear infinite;width:max-content}
+.marquee-item{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.35em;text-transform:uppercase;color:rgba(244,240,234,.3);white-space:nowrap;flex-shrink:0}
+.marquee-sep{color:var(--amber);opacity:.5}
+@keyframes marqueeRoll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ─── SECTION COMMON ─────────────────────────────────────────── */
+section{padding:10rem 8%;position:relative}
+.reveal{opacity:0;transform:translateY(50px);transition:opacity .9s var(--ease-out-expo),transform .9s var(--ease-out-expo)}
+.reveal.visible{opacity:1;transform:none}
+.reveal-left{opacity:0;transform:translateX(-40px);transition:opacity .9s var(--ease-out-expo),transform .9s var(--ease-out-expo)}
+.reveal-left.visible{opacity:1;transform:none}
+.reveal-scale{opacity:0;transform:scale(.92);transition:opacity 1s var(--ease-out-expo),transform 1s var(--ease-out-expo)}
+.reveal-scale.visible{opacity:1;transform:none}
+
+.sec-label{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.45em;text-transform:uppercase;color:var(--amber);margin-bottom:2rem;display:flex;align-items:center;gap:1rem}
+.sec-label::before{content:'';width:30px;height:1px;background:var(--amber);opacity:.6}
+.sec-h2{font-family:var(--font-display);font-size:clamp(2.8rem,5.5vw,5rem);font-weight:300;line-height:1.0;letter-spacing:-.025em;color:var(--white)}
+.sec-h2 em{font-style:italic;color:var(--amber-pale)}
+
+/* ─── PHILOSOPHY ─────────────────────────────────────────────── */
+#philosophy{background:var(--ink-soft);display:grid;grid-template-columns:1fr 1fr;gap:8rem;align-items:center}
+.phil-text .sec-h2{margin-bottom:2.5rem}
+.phil-body{font-size:.9rem;line-height:2;color:rgba(244,240,234,.5);font-weight:200;max-width:440px}
+.phil-body+.phil-body{margin-top:1.5rem}
+.phil-stats{margin-top:4rem;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;padding-top:3rem;border-top:1px solid rgba(244,240,234,.08)}
+.phil-stat-n{font-family:var(--font-display);font-size:3.5rem;font-weight:300;color:var(--amber);line-height:1}
+.phil-stat-l{font-size:.6rem;letter-spacing:.25em;text-transform:uppercase;color:rgba(244,240,234,.35);margin-top:.5rem}
+/* spectrum bar */
+.spectrum-visual{position:relative;display:flex;align-items:center;justify-content:center}
+.spectrum-canvas{width:100%;max-width:420px;aspect-ratio:1}
+.spectrum-ring{position:absolute;border-radius:50%;border:1px solid transparent;animation:specRing ease-in-out infinite alternate}
+.sr1{width:260px;height:260px;border-color:rgba(232,164,74,.3);animation-duration:3s}
+.sr2{width:320px;height:320px;border-color:rgba(107,79,160,.2);animation-duration:4s;animation-delay:.5s}
+.sr3{width:390px;height:390px;border-color:rgba(46,196,160,.15);animation-duration:5s;animation-delay:1s}
+@keyframes specRing{from{transform:scale(.96) rotate(0deg)}to{transform:scale(1.04) rotate(15deg)}}
+.spectrum-dot{position:absolute;width:12px;height:12px;border-radius:50%;box-shadow:0 0 20px currentColor}
+.sd-a{color:var(--amber);background:var(--amber);top:20%;left:50%;animation:dotFloat 3s ease-in-out infinite}
+.sd-b{color:var(--violet);background:var(--violet);bottom:25%;right:20%;animation:dotFloat 4s ease-in-out infinite .8s}
+.sd-c{color:var(--teal);background:var(--teal);bottom:20%;left:25%;animation:dotFloat 3.5s ease-in-out infinite 1.5s}
+.sd-d{color:var(--rose);background:var(--rose);top:30%;right:15%;animation:dotFloat 4.5s ease-in-out infinite .3s}
+@keyframes dotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.spectrum-center{position:absolute;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(232,164,74,.3),rgba(107,79,160,.2));display:grid;place-items:center;border:1px solid rgba(232,164,74,.3)}
+.spectrum-center span{font-family:var(--font-mono);font-size:.55rem;letter-spacing:.1em;color:var(--amber);text-transform:uppercase;text-align:center;line-height:1.5}
+
+/* ─── FEATURES ───────────────────────────────────────────────── */
+#features{background:var(--ink);padding-top:8rem}
+.features-header{margin-bottom:6rem;max-width:600px}
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(244,240,234,.06)}
+.feat-card{background:var(--ink);padding:3.5rem 2.8rem;position:relative;overflow:hidden;cursor:default;transition:background .4s}
+.feat-card::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 110%,rgba(232,164,74,.06),transparent);opacity:0;transition:opacity .4s}
+.feat-card:hover{background:rgba(255,255,255,.025)}
+.feat-card:hover::after{opacity:1}
+.feat-icon{width:52px;height:52px;border:1px solid rgba(232,164,74,.25);border-radius:50%;display:grid;place-items:center;margin-bottom:2.5rem;position:relative;transition:border-color .4s}
+.feat-card:hover .feat-icon{border-color:rgba(232,164,74,.7)}
+.feat-icon svg{width:22px;height:22px;stroke:var(--amber);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke .4s}
+.feat-num{position:absolute;top:-1px;right:-1px;width:18px;height:18px;background:var(--amber);border-radius:50%;font-family:var(--font-mono);font-size:.5rem;color:var(--ink);display:grid;place-items:center;font-weight:400}
+.feat-title{font-family:var(--font-display);font-size:1.4rem;font-weight:400;color:var(--white);margin-bottom:1rem}
+.feat-desc{font-size:.82rem;line-height:1.9;color:rgba(244,240,234,.4);font-weight:200}
+.feat-bar{margin-top:2.5rem;height:1px;background:rgba(244,240,234,.06);position:relative;overflow:hidden}
+.feat-bar-fill{height:100%;background:linear-gradient(to right,var(--amber),var(--violet));width:0;transition:width 1.2s var(--ease-out-expo)}
+.feat-card.visible .feat-bar-fill{width:var(--fill,60%)}
+
+/* ─── GALLERY ────────────────────────────────────────────────── */
+#gallery{background:#0d0b12;padding:8rem 0}
+.gallery-header{padding:0 8%;margin-bottom:5rem;display:flex;justify-content:space-between;align-items:flex-end}
+.gallery-sub{font-size:.75rem;letter-spacing:.15em;text-transform:uppercase;color:rgba(244,240,234,.3);font-weight:200;max-width:220px;text-align:right;line-height:1.8}
+/* horizontal scroll gallery */
+.gallery-scroll{display:flex;gap:2px;overflow-x:auto;padding:0 8%;scrollbar-width:none;scroll-snap-type:x mandatory}
+.gallery-scroll::-webkit-scrollbar{display:none}
+.gallery-cell{flex-shrink:0;position:relative;overflow:hidden;scroll-snap-align:start;cursor:pointer}
+.gc-main{width:480px;aspect-ratio:.72}
+.gc-portrait{width:320px;aspect-ratio:.75}
+.gc-wide{width:560px;aspect-ratio:1.1}
+.gallery-bg{width:100%;height:100%;transition:transform .9s var(--ease-out-expo);display:flex;align-items:center;justify-content:center;position:relative}
+.gallery-cell:hover .gallery-bg{transform:scale(1.04)}
+.gc-bg-1{background:radial-gradient(circle at 40% 45%,#2a1a4e 0%,#0d0b12 70%)}
+.gc-bg-2{background:radial-gradient(circle at 60% 50%,#1a2e20 0%,#0d0b12 70%)}
+.gc-bg-3{background:radial-gradient(circle at 50% 40%,#2e1a1a 0%,#0d0b12 70%)}
+.gc-bg-4{background:radial-gradient(circle at 45% 55%,#1a1a2e 0%,#0d0b12 70%)}
+.gc-bg-5{background:radial-gradient(circle at 55% 45%,#2a2a10 0%,#0d0b12 70%)}
+/* device render in each cell */
+.device-render{position:relative;z-index:1}
+.gallery-tag{position:absolute;bottom:2rem;left:2rem;font-family:var(--font-mono);font-size:.58rem;letter-spacing:.25em;text-transform:uppercase;color:rgba(244,240,234,.35);opacity:0;transform:translateY(8px);transition:all .4s}
+.gallery-cell:hover .gallery-tag{opacity:1;transform:none}
+/* scroll progress bar */
+.gallery-progress{margin:3rem 8% 0;height:1px;background:rgba(244,240,234,.08)}
+.gallery-progress-fill{height:100%;background:linear-gradient(to right,var(--amber),var(--violet));width:20%;transition:width .3s}
+
+/* ─── LUMINOS DEVICE SVG ─────────────────────────────────────── */
+/* Drawn as inline SVG components */
+
+/* ─── MATERIALS ──────────────────────────────────────────────── */
+#materials{background:var(--ink-soft)}
+.materials-header{margin-bottom:7rem;max-width:700px}
+.mat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3rem}
+.mat-card{padding:2.5rem 0;border-top:1px solid rgba(232,164,74,.18);transition:border-color .4s;position:relative}
+.mat-card:hover{border-top-color:var(--amber)}
+.mat-swatch{width:52px;height:52px;border-radius:50%;margin-bottom:2rem;position:relative;flex-shrink:0;overflow:hidden}
+.mat-swatch::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.3),transparent 60%)}
+.ms-glass{background:linear-gradient(135deg,#d4eaf5,#8ab8d4,#5090b8)}
+.ms-aluminum{background:linear-gradient(135deg,#c8c8c8,#909090,#b0b0b0)}
+.ms-ceramic{background:linear-gradient(135deg,#f5e8d5,#d4b898,#bfa080)}
+.ms-pcb{background:linear-gradient(135deg,#1a3a1a,#2d5a2d,#1a2a1a)}
+.mat-name{font-family:var(--font-display);font-size:1.25rem;font-weight:400;color:var(--white);margin-bottom:.8rem}
+.mat-desc{font-size:.78rem;line-height:1.9;color:rgba(244,240,234,.4);font-weight:200}
+.mat-origin{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);opacity:.7;margin-top:1.5rem}
+
+/* ─── MODES / INTERACTIVE ────────────────────────────────────── */
+#modes{background:var(--ink);overflow:hidden}
+.modes-inner{max-width:1400px;margin:0 auto}
+.modes-header{margin-bottom:5rem}
+.modes-tabs{display:flex;gap:0;border-bottom:1px solid rgba(244,240,234,.08);margin-bottom:5rem}
+.mode-tab{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,240,234,.35);padding:1.2rem 2.5rem;cursor:pointer;border:none;background:none;font-family:var(--font-body);position:relative;transition:color .3s;border-bottom:2px solid transparent;margin-bottom:-1px}
+.mode-tab.active{color:var(--amber);border-bottom-color:var(--amber)}
+.mode-tab:hover:not(.active){color:rgba(244,240,234,.65)}
+.modes-panels{position:relative;min-height:400px}
+.mode-panel{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .6s var(--ease-in-out),transform .6s var(--ease-in-out);display:grid;grid-template-columns:1fr 1fr;gap:6rem;align-items:center;transform:translateY(30px)}
+.mode-panel.active{opacity:1;pointer-events:auto;transform:none}
+.mode-panel-text h3{font-family:var(--font-display);font-size:clamp(2rem,4vw,3rem);font-weight:300;color:var(--white);margin-bottom:1.5rem;line-height:1.1}
+.mode-panel-text h3 em{font-style:italic;color:var(--amber-pale)}
+.mode-panel-text p{font-size:.88rem;line-height:2;color:rgba(244,240,234,.45);font-weight:200;max-width:400px}
+.mode-palette{display:flex;flex-direction:column;gap:1.2rem;margin-top:3rem}
+.mode-color-row{display:flex;align-items:center;gap:1.5rem}
+.mode-swatch{width:44px;height:44px;border-radius:50%;flex-shrink:0;box-shadow:0 0 20px currentColor;transition:transform .3s}
+.mode-swatch:hover{transform:scale(1.15)}
+.mode-color-label{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.12em;color:rgba(244,240,234,.4)}
+.mode-color-val{font-family:var(--font-mono);font-size:.58rem;color:rgba(244,240,234,.2);margin-left:auto}
+.mode-visual{display:flex;align-items:center;justify-content:center;position:relative;height:360px}
+
+/* ─── SPECS ──────────────────────────────────────────────────── */
+#specs{background:#0d0b12}
+.specs-layout{display:grid;grid-template-columns:1fr 2fr;gap:8rem;align-items:start}
+.specs-table{width:100%;border-collapse:collapse;margin-top:4rem}
+.spec-row{display:grid;grid-template-columns:1fr 2fr;padding:1.6rem 0;border-bottom:1px solid rgba(244,240,234,.05);transition:border-color .3s}
+.spec-row:hover{border-bottom-color:rgba(232,164,74,.2)}
+.spec-k{font-family:var(--font-mono);font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(244,240,234,.3)}
+.spec-v{font-family:var(--font-display);font-size:1.1rem;font-weight:300;color:var(--white)}
+
+/* ─── CTA ────────────────────────────────────────────────────── */
+#cta{background:var(--ink);text-align:center;position:relative;overflow:hidden;padding:12rem 8%}
+.cta-glow{position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 50%,rgba(232,164,74,.07),transparent 70%);pointer-events:none}
+.cta-eyebrow{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.55em;text-transform:uppercase;color:var(--amber);margin-bottom:3rem}
+.cta-h2{font-family:var(--font-display);font-size:clamp(3.5rem,8vw,7.5rem);font-weight:300;line-height:.9;letter-spacing:-.03em;color:var(--white);margin-bottom:5rem}
+.cta-h2 em{font-style:italic;display:block;color:var(--amber-pale)}
+.cta-actions{display:flex;gap:2rem;justify-content:center;align-items:center;flex-wrap:wrap}
+.btn-cta-primary{font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;background:var(--amber);color:var(--ink);border:none;padding:1.3rem 4rem;cursor:pointer;font-family:var(--font-body);font-weight:400;transition:all .35s;position:relative;overflow:hidden}
+.btn-cta-primary:hover{background:var(--amber-pale);transform:translateY(-2px);box-shadow:0 20px 50px rgba(232,164,74,.3)}
+.btn-cta-secondary{font-size:.75rem;letter-spacing:.22em;text-transform:uppercase;background:none;color:rgba(244,240,234,.5);border:1px solid rgba(244,240,234,.18);padding:1.3rem 4rem;cursor:pointer;font-family:var(--font-body);font-weight:200;transition:all .35s}
+.btn-cta-secondary:hover{border-color:rgba(244,240,234,.5);color:var(--surface);transform:translateY(-2px)}
+.cta-price{margin-top:4rem;font-family:var(--font-display);font-size:1.1rem;font-weight:300;color:rgba(244,240,234,.3)}
+.cta-price strong{color:var(--amber);font-size:2rem;font-weight:300}
+
+/* ─── FOOTER ─────────────────────────────────────────────────── */
+footer{background:var(--ink-soft);padding:5rem 8%;border-top:1px solid rgba(244,240,234,.05)}
+.footer-inner{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4rem}
+.footer-brand{font-family:var(--font-display);font-size:1.6rem;font-weight:300;letter-spacing:.1em;color:var(--white);margin-bottom:1rem}
+.footer-brand span{color:var(--amber)}
+.footer-tagline{font-size:.75rem;line-height:1.8;color:rgba(244,240,234,.3);font-weight:200;max-width:260px}
+.footer-col-title{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.35em;text-transform:uppercase;color:var(--amber);margin-bottom:1.8rem;opacity:.7}
+.footer-links{list-style:none;display:flex;flex-direction:column;gap:1rem}
+.footer-links a{font-size:.8rem;color:rgba(244,240,234,.35);text-decoration:none;transition:color .3s;font-weight:200}
+.footer-links a:hover{color:var(--amber)}
+.footer-bottom{margin-top:4rem;padding-top:2rem;border-top:1px solid rgba(244,240,234,.05);display:flex;justify-content:space-between;align-items:center;font-family:var(--font-mono);font-size:.58rem;letter-spacing:.1em;color:rgba(244,240,234,.2);text-transform:uppercase}
+
+/* ─── RESPONSIVE ─────────────────────────────────────────────── */
+@media(max-width:900px){
+  nav{padding:1.5rem 2rem}
+  .nav-links{display:none}
+  #philosophy,#specs .specs-layout{grid-template-columns:1fr;gap:4rem}
+  .features-grid,.mat-grid{grid-template-columns:1fr 1fr}
+  .mode-panel{grid-template-columns:1fr;position:static;transform:none}
+  .mode-panel:not(.active){display:none}
+  .hero-orb-wrap{display:none}
+  .footer-inner{grid-template-columns:1fr 1fr;gap:3rem}
+  section{padding:7rem 6%}
+}
+@media(max-width:560px){
+  .features-grid,.mat-grid{grid-template-columns:1fr}
+  .footer-inner{grid-template-columns:1fr}
+  .cta-actions{flex-direction:column}
+  .hero-content{padding-left:5%}
+  .hero-h1{font-size:clamp(3.5rem,14vw,5rem)}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cur"></div>
+<div id="cur-trail"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-logo">LUMINOS<span>.</span></div>
+  <ul class="nav-links">
+    <li><a href="#philosophy">Vision</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#materials">Craft</a></li>
+    <li><a href="#modes">Modes</a></li>
+  </ul>
+  <a href="#cta" class="nav-cta">Reserve</a>
+</nav>
+
+<!-- ══ HERO ══════════════════════════════════════════════════════ -->
+<section id="hero">
+  <div class="hero-backdrop"></div>
+
+  <!-- animated rings -->
+  <div class="hero-rings">
+    <div class="ring ring-1"></div>
+    <div class="ring ring-2"></div>
+    <div class="ring ring-3"></div>
+    <div class="ring ring-4"></div>
+  </div>
+
+  <!-- product orb -->
+  <div class="hero-orb-wrap">
+    <div class="hero-orb">
+      <div class="orb-glow"></div>
+      <div class="orb-core"></div>
+      <div class="orb-glass"></div>
+    </div>
+    <!-- floating specs -->
+    <span class="orb-spec spec-a">16M color spectrum</span>
+    <span class="orb-spec spec-b">2700K – 6500K</span>
+    <span class="orb-spec spec-c">0.01ms latency</span>
+    <span class="orb-spec spec-d">AI scene detection</span>
+    <span class="orb-spec spec-e">60W wireless</span>
+  </div>
+
+  <!-- text content -->
+  <div class="hero-content">
+    <p class="hero-eyebrow">Ambient Intelligence · 2025</p>
+    <h1 class="hero-h1">
+      <span class="line">Light</span>
+      <span class="line">that thinks</span>
+      <span class="line">with you.</span>
+    </h1>
+    <p class="hero-tagline">LUMINOS reimagines ambient light as a living medium — responsive, emotional, impossibly precise.</p>
+    <div class="hero-actions">
+      <button class="btn-hero" onclick="document.getElementById('cta').scrollIntoView({behavior:'smooth'})">Discover LUMINOS</button>
+      <button class="btn-ghost" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">
+        <div class="btn-ghost-arrow"></div>
+        Explore
+      </button>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-track"></div>
+  </div>
+</section>
+
+<!-- ══ MARQUEE ════════════════════════════════════════════════════ -->
+<div class="marquee-wrap">
+  <div class="marquee-track" id="mq">
+    <span class="marquee-item">Circadian-aware</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">16 million colors</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">AI scene engine</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">0.01ms latency</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Wireless 60W</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Matter-certified</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Swiss design</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Haptic control</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Circadian-aware</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">16 million colors</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">AI scene engine</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">0.01ms latency</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Wireless 60W</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Matter-certified</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Swiss design</span><span class="marquee-sep">·</span>
+    <span class="marquee-item">Haptic control</span><span class="marquee-sep">·</span>
+  </div>
+</div>
+
+<!-- ══ PHILOSOPHY ═════════════════════════════════════════════════ -->
+<section id="philosophy">
+  <div class="phil-text reveal-left">
+    <p class="sec-label">Our Vision</p>
+    <h2 class="sec-h2">Light is not<br>decoration.<br><em>It is architecture.</em></h2>
+    <p class="phil-body" style="margin-top:2.5rem">We built LUMINOS after a single observation: that the quality of light shapes every waking experience — mood, focus, creativity, rest. Yet lighting had barely evolved beyond the on/off switch.</p>
+    <p class="phil-body">LUMINOS is the answer. A system that reads your space, learns your rhythms, and paints light with the precision of a cinematographer.</p>
+    <div class="phil-stats">
+      <div><div class="phil-stat-n">16M</div><div class="phil-stat-l">Color gamut</div></div>
+      <div><div class="phil-stat-n">0.01</div><div class="phil-stat-l">ms response</div></div>
+      <div><div class="phil-stat-n">∞</div><div class="phil-stat-l">Scenes</div></div>
+    </div>
+  </div>
+
+  <div class="spectrum-visual reveal">
+    <div class="spectrum-canvas">
+      <!-- SVG color wheel visualization -->
+      <svg viewBox="0 0 420 420" width="100%" style="position:absolute;inset:0;opacity:.15">
+        <defs>
+          <radialGradient id="wheelGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e8a44a"/>
+            <stop offset="30%" stop-color="#6b4fa0"/>
+            <stop offset="60%" stop-color="#2ec4a0"/>
+            <stop offset="100%" stop-color="#e05c7a"/>
+          </radialGradient>
+        </defs>
+        <circle cx="210" cy="210" r="180" fill="url(#wheelGrad)" opacity=".3"/>
+      </svg>
+      <div class="spectrum-ring sr1"></div>
+      <div class="spectrum-ring sr2"></div>
+      <div class="spectrum-ring sr3"></div>
+      <div class="spectrum-dot sd-a"></div>
+      <div class="spectrum-dot sd-b"></div>
+      <div class="spectrum-dot sd-c"></div>
+      <div class="spectrum-dot sd-d"></div>
+      <div class="spectrum-center"><span>16M<br>Colors</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FEATURES ═══════════════════════════════════════════════════ -->
+<section id="features">
+  <div class="features-header reveal">
+    <p class="sec-label">Engineering</p>
+    <h2 class="sec-h2">Six dimensions<br>of <em>intelligence</em></h2>
+  </div>
+  <div class="features-grid">
+    <div class="feat-card reveal" style="--fill:78%;transition-delay:.05s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <div class="feat-num">01</div>
+      </div>
+      <h3 class="feat-title">Circadian Engine</h3>
+      <p class="feat-desc">Tracks sunrise and sunset at your latitude. Shifts imperceptibly from 6500K dawn white to 2700K amber dusk over the course of a day — without you noticing the change.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+    <div class="feat-card reveal" style="--fill:92%;transition-delay:.12s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <div class="feat-num">02</div>
+      </div>
+      <h3 class="feat-title">Scene AI</h3>
+      <p class="feat-desc">A convolutional neural network trained on 2.4 million rooms reads your space in real-time and suggests cinematic lighting compositions tuned to the moment.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+    <div class="feat-card reveal" style="--fill:65%;transition-delay:.19s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <div class="feat-num">03</div>
+      </div>
+      <h3 class="feat-title">Haptic Ring</h3>
+      <p class="feat-desc">A precision magnetic haptic ring on the device surface responds to touch and rotation with satisfying tactile pulses — physical control in a wireless world.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+    <div class="feat-card reveal" style="--fill:88%;transition-delay:.26s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><path d="M1 6l11 7L23 6"/><rect x="1" y="6" width="22" height="13" rx="2" ry="2"/></svg>
+        <div class="feat-num">04</div>
+      </div>
+      <h3 class="feat-title">Music Sync</h3>
+      <p class="feat-desc">Proprietary beat-frequency analysis converts audio into real-time chromatic counterpoint. Every transient, every bassline translated into light movement at 0.01ms precision.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+    <div class="feat-card reveal" style="--fill:55%;transition-delay:.33s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <div class="feat-num">05</div>
+      </div>
+      <h3 class="feat-title">Matter Protocol</h3>
+      <p class="feat-desc">Natively certified for the Matter smart home standard. Works with every ecosystem — Apple Home, Google Home, Amazon, Samsung SmartThings — without compromise.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+    <div class="feat-card reveal" style="--fill:97%;transition-delay:.40s">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        <div class="feat-num">06</div>
+      </div>
+      <h3 class="feat-title">Sleep Guardian</h3>
+      <p class="feat-desc">Enters a nano-watt state one hour before your set sleep time. Eliminates blue-light frequencies. The room transitions from presence to absence as softly as breath.</p>
+      <div class="feat-bar"><div class="feat-bar-fill"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ GALLERY ════════════════════════════════════════════════════ -->
+<section id="gallery" style="padding-left:0;padding-right:0">
+  <div class="gallery-header reveal">
+    <div>
+      <p class="sec-label">Visual Study</p>
+      <h2 class="sec-h2">Form as<br><em>intention</em></h2>
+    </div>
+    <p class="gallery-sub">Photography by Studio Holt<br>Lausanne, Switzerland</p>
+  </div>
+  <div class="gallery-scroll" id="galleryScroll">
+    <!-- Cell 1 -->
+    <div class="gallery-cell gc-main">
+      <div class="gallery-bg gc-bg-1">
+        <svg viewBox="0 0 200 280" width="160">
+          <defs>
+            <radialGradient id="orbG1" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#b89fd4" stop-opacity=".8"/>
+              <stop offset="100%" stop-color="#6b4fa0" stop-opacity=".2"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="100" cy="120" rx="70" ry="70" fill="url(#orbG1)"/>
+          <ellipse cx="100" cy="120" rx="70" ry="70" fill="none" stroke="rgba(184,159,212,.4)" stroke-width="1"/>
+          <ellipse cx="100" cy="120" rx="55" ry="55" fill="none" stroke="rgba(184,159,212,.2)" stroke-width=".5"/>
+          <ellipse cx="100" cy="120" rx="38" ry="38" fill="rgba(107,79,160,.3)" stroke="rgba(184,159,212,.3)" stroke-width=".5"/>
+          <!-- haptic ring -->
+          <rect x="82" y="198" width="36" height="60" rx="18" fill="rgba(30,28,40,.9)" stroke="rgba(184,159,212,.3)" stroke-width=".8"/>
+          <rect x="87" y="210" width="26" height="36" rx="4" fill="rgba(107,79,160,.15)" stroke="rgba(184,159,212,.15)" stroke-width=".5"/>
+          <!-- connector line -->
+          <line x1="100" y1="190" x2="100" y2="198" stroke="rgba(184,159,212,.2)" stroke-width=".5"/>
+          <!-- glow -->
+          <ellipse cx="100" cy="120" rx="80" ry="80" fill="rgba(107,79,160,.06)"/>
+          <ellipse cx="72" cy="95" rx="20" ry="12" fill="rgba(255,255,255,.12)" transform="rotate(-30 72 95)"/>
+        </svg>
+      </div>
+      <div class="gallery-tag">Aurora mode · violet spectrum</div>
+    </div>
+    <!-- Cell 2 -->
+    <div class="gallery-cell gc-portrait">
+      <div class="gallery-bg gc-bg-2">
+        <svg viewBox="0 0 180 240" width="130">
+          <defs>
+            <radialGradient id="orbG2" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#80e8c8" stop-opacity=".7"/>
+              <stop offset="100%" stop-color="#2ec4a0" stop-opacity=".15"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="90" cy="100" rx="60" ry="60" fill="url(#orbG2)"/>
+          <ellipse cx="90" cy="100" rx="60" ry="60" fill="none" stroke="rgba(46,196,160,.3)" stroke-width="1"/>
+          <ellipse cx="90" cy="100" rx="42" ry="42" fill="rgba(46,196,160,.2)"/>
+          <rect x="74" y="167" width="32" height="52" rx="16" fill="rgba(20,30,28,.9)" stroke="rgba(46,196,160,.3)" stroke-width=".8"/>
+          <line x1="90" y1="160" x2="90" y2="167" stroke="rgba(46,196,160,.2)" stroke-width=".5"/>
+          <ellipse cx="68" cy="80" rx="15" ry="9" fill="rgba(255,255,255,.1)" transform="rotate(-25 68 80)"/>
+        </svg>
+      </div>
+      <div class="gallery-tag">Forest mode · teal</div>
+    </div>
+    <!-- Cell 3 -->
+    <div class="gallery-cell gc-wide">
+      <div class="gallery-bg gc-bg-3" style="flex-direction:column;gap:3rem">
+        <!-- three devices side by side -->
+        <div style="display:flex;gap:2.5rem;align-items:flex-end">
+          <svg viewBox="0 0 120 180" width="90">
+            <defs><radialGradient id="orbG3a" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#f5a0b4" stop-opacity=".8"/><stop offset="100%" stop-color="#e05c7a" stop-opacity=".1"/></radialGradient></defs>
+            <ellipse cx="60" cy="75" rx="48" ry="48" fill="url(#orbG3a)"/>
+            <ellipse cx="60" cy="75" rx="48" ry="48" fill="none" stroke="rgba(224,92,122,.3)" stroke-width=".8"/>
+            <rect x="48" y="128" width="24" height="40" rx="12" fill="rgba(30,20,22,.9)" stroke="rgba(224,92,122,.3)" stroke-width=".7"/>
+            <ellipse cx="44" cy="58" rx="12" ry="7" fill="rgba(255,255,255,.12)" transform="rotate(-25 44 58)"/>
+          </svg>
+          <svg viewBox="0 0 140 200" width="105">
+            <defs><radialGradient id="orbG3b" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#f5d49e" stop-opacity=".9"/><stop offset="100%" stop-color="#e8a44a" stop-opacity=".15"/></radialGradient></defs>
+            <ellipse cx="70" cy="85" rx="58" ry="58" fill="url(#orbG3b)"/>
+            <ellipse cx="70" cy="85" rx="58" ry="58" fill="none" stroke="rgba(232,164,74,.35)" stroke-width="1"/>
+            <ellipse cx="70" cy="85" rx="42" ry="42" fill="rgba(232,164,74,.15)"/>
+            <rect x="56" y="148" width="28" height="42" rx="14" fill="rgba(30,25,15,.9)" stroke="rgba(232,164,74,.4)" stroke-width=".8"/>
+            <ellipse cx="50" cy="65" rx="16" ry="9" fill="rgba(255,255,255,.15)" transform="rotate(-25 50 65)"/>
+          </svg>
+          <svg viewBox="0 0 110 170" width="82">
+            <defs><radialGradient id="orbG3c" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#9ec4f8" stop-opacity=".7"/><stop offset="100%" stop-color="#4890e8" stop-opacity=".1"/></radialGradient></defs>
+            <ellipse cx="55" cy="68" rx="44" ry="44" fill="url(#orbG3c)"/>
+            <ellipse cx="55" cy="68" rx="44" ry="44" fill="none" stroke="rgba(72,144,232,.25)" stroke-width=".8"/>
+            <rect x="44" y="118" width="22" height="38" rx="11" fill="rgba(18,20,30,.9)" stroke="rgba(72,144,232,.3)" stroke-width=".7"/>
+            <ellipse cx="40" cy="52" rx="11" ry="6" fill="rgba(255,255,255,.1)" transform="rotate(-25 40 52)"/>
+          </svg>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:.62rem;letter-spacing:.3em;text-transform:uppercase;color:rgba(244,240,234,.25)">Full collection — 5 editions</div>
+      </div>
+      <div class="gallery-tag">The collection</div>
+    </div>
+    <!-- Cell 4 -->
+    <div class="gallery-cell gc-portrait">
+      <div class="gallery-bg gc-bg-4">
+        <svg viewBox="0 0 160 220" width="120">
+          <defs>
+            <radialGradient id="orbG4" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#c0b0e8" stop-opacity=".9"/>
+              <stop offset="100%" stop-color="#4830a0" stop-opacity=".1"/>
+            </radialGradient>
+          </defs>
+          <!-- top view / flat perspective -->
+          <ellipse cx="80" cy="90" rx="65" ry="65" fill="rgba(72,48,160,.15)" stroke="rgba(107,79,160,.2)" stroke-width=".5"/>
+          <ellipse cx="80" cy="90" rx="52" ry="52" fill="rgba(107,79,160,.2)" stroke="rgba(192,176,232,.3)" stroke-width=".8"/>
+          <ellipse cx="80" cy="90" rx="38" ry="38" fill="url(#orbG4)"/>
+          <ellipse cx="80" cy="90" rx="22" ry="22" fill="rgba(107,79,160,.5)" stroke="rgba(192,176,232,.4)" stroke-width=".5"/>
+          <!-- top view base -->
+          <ellipse cx="80" cy="160" rx="28" ry="10" fill="rgba(30,28,45,.9)" stroke="rgba(107,79,160,.3)" stroke-width=".7"/>
+          <!-- connector -->
+          <rect x="77" y="128" width="6" height="33" fill="rgba(50,42,80,.8)" stroke="rgba(107,79,160,.2)" stroke-width=".5"/>
+          <ellipse cx="67" cy="72" rx="14" ry="8" fill="rgba(255,255,255,.15)" transform="rotate(-30 67 72)"/>
+        </svg>
+      </div>
+      <div class="gallery-tag">Top view · base station</div>
+    </div>
+    <!-- Cell 5 -->
+    <div class="gallery-cell gc-main">
+      <div class="gallery-bg gc-bg-5">
+        <!-- detail / cross-section view -->
+        <svg viewBox="0 0 200 260" width="155">
+          <defs>
+            <radialGradient id="orbG5" cx="50%" cy="40%" r="60%">
+              <stop offset="0%" stop-color="#f8e8a0" stop-opacity=".8"/>
+              <stop offset="100%" stop-color="#d4a830" stop-opacity=".1"/>
+            </radialGradient>
+          </defs>
+          <!-- section lines -->
+          <line x1="30" y1="105" x2="170" y2="105" stroke="rgba(232,164,74,.12)" stroke-width=".5" stroke-dasharray="4 3"/>
+          <ellipse cx="100" cy="105" rx="70" ry="70" fill="url(#orbG5)" opacity=".4"/>
+          <ellipse cx="100" cy="105" rx="70" ry="70" fill="none" stroke="rgba(232,164,74,.3)" stroke-width=".8"/>
+          <!-- internal rings showing layers -->
+          <ellipse cx="100" cy="105" rx="55" ry="55" fill="none" stroke="rgba(232,164,74,.2)" stroke-width=".5" stroke-dasharray="3 4"/>
+          <ellipse cx="100" cy="105" rx="40" ry="40" fill="none" stroke="rgba(232,164,74,.25)" stroke-width=".5"/>
+          <ellipse cx="100" cy="105" rx="24" ry="24" fill="rgba(232,164,74,.2)"/>
+          <!-- dimension lines -->
+          <line x1="30" y1="170" x2="170" y2="170" stroke="rgba(232,164,74,.15)" stroke-width=".5"/>
+          <line x1="30" y1="167" x2="30" y2="173" stroke="rgba(232,164,74,.25)" stroke-width=".7"/>
+          <line x1="170" y1="167" x2="170" y2="173" stroke="rgba(232,164,74,.25)" stroke-width=".7"/>
+          <text x="100" y="183" text-anchor="middle" font-family="'DM Mono',monospace" font-size="6.5" fill="rgba(232,164,74,.5)" letter-spacing="1">⌀ 140mm</text>
+          <!-- base -->
+          <rect x="72" y="180" width="56" height="58" rx="8" fill="rgba(20,16,8,.9)" stroke="rgba(232,164,74,.3)" stroke-width=".8"/>
+          <rect x="82" y="192" width="36" height="34" rx="4" fill="rgba(232,164,74,.08)" stroke="rgba(232,164,74,.12)" stroke-width=".5"/>
+          <line x1="100" y1="175" x2="100" y2="180" stroke="rgba(232,164,74,.2)" stroke-width=".5"/>
+          <ellipse cx="76" cy="84" rx="17" ry="10" fill="rgba(255,255,255,.12)" transform="rotate(-25 76 84)"/>
+        </svg>
+      </div>
+      <div class="gallery-tag">Engineering section view</div>
+    </div>
+  </div>
+  <div class="gallery-progress" style="margin:3rem 8% 0">
+    <div class="gallery-progress-fill" id="galleryProgress"></div>
+  </div>
+</section>
+
+<!-- ══ MATERIALS ══════════════════════════════════════════════════ -->
+<section id="materials">
+  <div class="materials-header reveal">
+    <p class="sec-label">Craft &amp; Provenance</p>
+    <h2 class="sec-h2">Materials chosen<br>with <em>obsession</em></h2>
+    <p style="font-size:.88rem;line-height:2;color:rgba(244,240,234,.4);font-weight:200;max-width:500px;margin-top:2rem">Every component specified for a single reason: to make LUMINOS feel inevitable. Not designed — discovered.</p>
+  </div>
+  <div class="mat-grid">
+    <div class="mat-card reveal" style="transition-delay:.05s">
+      <div class="mat-swatch ms-glass"></div>
+      <h3 class="mat-name">Borosilicate Lens</h3>
+      <p class="mat-desc">Optically pure borosilicate glass, free from bubbles and inclusions. Ground to a 0.001mm spherical tolerance. Transmits 99.2% of light without color shift or diffusion artifacts.</p>
+      <p class="mat-origin">Schott AG · Mainz, Germany</p>
+    </div>
+    <div class="mat-card reveal" style="transition-delay:.12s">
+      <div class="mat-swatch ms-aluminum"></div>
+      <h3 class="mat-name">7075 Aerospace Alloy</h3>
+      <p class="mat-desc">The same aluminum used in aircraft fuselages. CNC machined from a solid billet. Tumble-finished for 48 hours and micro-blasted with 50-micron glass beads to an impossibly uniform matte.</p>
+      <p class="mat-origin">Hydro · Sunndalsøra, Norway</p>
+    </div>
+    <div class="mat-card reveal" style="transition-delay:.19s">
+      <div class="mat-swatch ms-ceramic"></div>
+      <h3 class="mat-name">Zirconia Haptic Ring</h3>
+      <p class="mat-desc">Injection-molded zirconia ceramic fired at 1500°C. Harder than steel. Warmer than glass. The haptic ring rotates on precision ceramic bearings with near-zero play.</p>
+      <p class="mat-origin">CeramTec · Plochingen, Germany</p>
+    </div>
+    <div class="mat-card reveal" style="transition-delay:.26s">
+      <div class="mat-swatch ms-pcb"></div>
+      <h3 class="mat-name">ITAR-grade PCB</h3>
+      <p class="mat-desc">The photonic brain: a 24-layer rigid-flex PCB with impedance-matched traces at 100Ω. Reflow-soldered at 0201 component scale. Operates at -40°C to +85°C without drift.</p>
+      <p class="mat-origin">TTM Technologies · San Jose, CA</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MODES INTERACTIVE ═══════════════════════════════════════════ -->
+<section id="modes">
+  <div class="modes-inner">
+    <div class="modes-header reveal">
+      <p class="sec-label">Light Modes</p>
+      <h2 class="sec-h2">Every moment<br>has its <em>light</em></h2>
+    </div>
+    <div class="modes-tabs" id="modesTabs">
+      <button class="mode-tab active" data-tab="0">Dawn</button>
+      <button class="mode-tab" data-tab="1">Focus</button>
+      <button class="mode-tab" data-tab="2">Cinema</button>
+      <button class="mode-tab" data-tab="3">Sleep</button>
+      <button class="mode-tab" data-tab="4">Party</button>
+    </div>
+    <div class="modes-panels" id="modesPanels">
+      <!-- Dawn -->
+      <div class="mode-panel active" data-panel="0">
+        <div class="mode-panel-text">
+          <h3>The <em>perfect</em> morning</h3>
+          <p>LUMINOS rises with you. Starting forty minutes before your alarm, it brightens from 0 to 2% with a 2700K amber warmth — biologically identical to sunrise. By the time you wake, your body's cortisol response is naturally primed.</p>
+          <div class="mode-palette">
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#FF9A3C;color:#FF9A3C"></div><span class="mode-color-label">Amber Horizon</span><span class="mode-color-val">2700K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#FFB97A;color:#FFB97A"></div><span class="mode-color-label">Pale Saffron</span><span class="mode-color-val">3200K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#FFD4A0;color:#FFD4A0"></div><span class="mode-color-label">First Light</span><span class="mode-color-val">4100K</span></div>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <div style="width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,154,60,.4) 0%,rgba(232,164,74,.15) 50%,transparent 80%);animation:glowBreath 3s ease-in-out infinite;display:flex;align-items:center;justify-content:center">
+            <div style="width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,185,122,.6),rgba(232,164,74,.3));box-shadow:0 0 40px rgba(255,154,60,.4)"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Focus -->
+      <div class="mode-panel" data-panel="1">
+        <div class="mode-panel-text">
+          <h3>Deep <em>clarity</em></h3>
+          <p>Scientifically tuned 5500K cool white, precisely modeled on overcast northern European daylight — the gold standard for cognitive performance. No flicker. No hum. CRI 98+, matching professional studio lighting.</p>
+          <div class="mode-palette">
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#C8E8FF;color:#C8E8FF"></div><span class="mode-color-label">Nordic Sky</span><span class="mode-color-val">5500K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#E0F0FF;color:#E0F0FF"></div><span class="mode-color-label">Arctic White</span><span class="mode-color-val">6000K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#F0F8FF;color:#F0F8FF"></div><span class="mode-color-label">Crisp Zenith</span><span class="mode-color-val">6500K</span></div>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <div style="width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(200,232,255,.35) 0%,rgba(100,180,255,.1) 50%,transparent 80%);animation:glowBreath 4s ease-in-out infinite;display:flex;align-items:center;justify-content:center">
+            <div style="width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(224,240,255,.7),rgba(160,210,255,.3));box-shadow:0 0 40px rgba(180,220,255,.3)"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Cinema -->
+      <div class="mode-panel" data-panel="2">
+        <div class="mode-panel-text">
+          <h3>The <em>fourth wall</em></h3>
+          <p>Analyzes your screen's dominant color palette 24 times per second and projects complementary bias lighting to extend the visual field. Your room becomes the film. The boundaries disappear.</p>
+          <div class="mode-palette">
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#8060C0;color:#8060C0"></div><span class="mode-color-label">Deep Violet</span><span class="mode-color-val">Dynamic</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#2ec4a0;color:#2ec4a0"></div><span class="mode-color-label">Teal Wash</span><span class="mode-color-val">Dynamic</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#e05c7a;color:#e05c7a"></div><span class="mode-color-label">Crimson Pulse</span><span class="mode-color-val">Dynamic</span></div>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <div style="width:220px;height:220px;border-radius:50%;background:conic-gradient(rgba(128,96,192,.4),rgba(46,196,160,.3),rgba(224,92,122,.35),rgba(128,96,192,.4));animation:coreRotate 8s linear infinite;display:flex;align-items:center;justify-content:center">
+            <div style="width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(150,100,200,.6),rgba(60,40,100,.4));backdrop-filter:blur(4px)"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Sleep -->
+      <div class="mode-panel" data-panel="3">
+        <div class="mode-panel-text">
+          <h3>Into the <em>dark</em></h3>
+          <p>LUMINOS begins sleep preparation 90 minutes before bedtime. Over the course of the hour, it removes all wavelengths below 580nm — the frequencies proven to suppress melatonin — leaving only the deepest amber ember.</p>
+          <div class="mode-palette">
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#8B4500;color:#8B4500"></div><span class="mode-color-label">Deep Ember</span><span class="mode-color-val">1800K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#5A2800;color:#5A2800"></div><span class="mode-color-label">Fading Coal</span><span class="mode-color-val">1400K</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:#200800;color:#200800"></div><span class="mode-color-label">Near Dark</span><span class="mode-color-val">1200K</span></div>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <div style="width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(139,69,0,.3) 0%,rgba(90,40,0,.12) 50%,transparent 80%);animation:glowBreath 6s ease-in-out infinite;display:flex;align-items:center;justify-content:center">
+            <div style="width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(139,69,0,.5),rgba(60,20,0,.3));box-shadow:0 0 30px rgba(100,50,0,.3)"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Party -->
+      <div class="mode-panel" data-panel="4">
+        <div class="mode-panel-text">
+          <h3>Pure <em>euphoria</em></h3>
+          <p>Beat-synchronized spectral fireworks across the full 16-million-color gamut. Every channel operates independently at 240Hz. The room pulses, sweeps, and strobes in concert with your music. Completely configurable.</p>
+          <div class="mode-palette">
+            <div class="mode-color-row"><div class="mode-swatch" style="background:linear-gradient(135deg,#e8a44a,#e05c7a);color:#e8a44a"></div><span class="mode-color-label">Ignite</span><span class="mode-color-val">Beat sync</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:linear-gradient(135deg,#6b4fa0,#2ec4a0);color:#6b4fa0"></div><span class="mode-color-label">Rave</span><span class="mode-color-val">240Hz</span></div>
+            <div class="mode-color-row"><div class="mode-swatch" style="background:conic-gradient(#e8a44a,#6b4fa0,#2ec4a0,#e05c7a,#e8a44a);color:#e8a44a"></div><span class="mode-color-label">Full Spectrum</span><span class="mode-color-val">16M colors</span></div>
+          </div>
+        </div>
+        <div class="mode-visual">
+          <div style="width:220px;height:220px;border-radius:50%;background:conic-gradient(rgba(232,164,74,.5),rgba(107,79,160,.5),rgba(46,196,160,.5),rgba(224,92,122,.5),rgba(232,164,74,.5));animation:coreRotate 3s linear infinite;display:flex;align-items:center;justify-content:center">
+            <div style="width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.15),rgba(0,0,0,.5));backdrop-filter:blur(2px)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ SPECS ═══════════════════════════════════════════════════════ -->
+<section id="specs">
+  <div class="specs-layout">
+    <div class="reveal-left">
+      <p class="sec-label">Technical Spec</p>
+      <h2 class="sec-h2">The numbers<br>that <em>matter</em></h2>
+      <p style="font-size:.85rem;line-height:2;color:rgba(244,240,234,.4);font-weight:200;margin-top:2rem;max-width:340px">Every specification was arrived at by obsession, not committee. There are no compromises in this list.</p>
+    </div>
+    <div class="reveal">
+      <div class="spec-row"><span class="spec-k">LED Array</span><span class="spec-v">192 × Osram Duris E5, RGBW+</span></div>
+      <div class="spec-row"><span class="spec-k">Color space</span><span class="spec-v">16.7M colors · CIE 1931 full gamut</span></div>
+      <div class="spec-row"><span class="spec-k">Color accuracy</span><span class="spec-v">CRI 98 · R9 = 96 · TM-30 Rf 97</span></div>
+      <div class="spec-row"><span class="spec-k">Color temperature</span><span class="spec-v">1200K – 6500K continuous</span></div>
+      <div class="spec-row"><span class="spec-k">Response latency</span><span class="spec-v">0.01ms (photonic path)</span></div>
+      <div class="spec-row"><span class="spec-k">Connectivity</span><span class="spec-v">Wi-Fi 6E · Bluetooth 5.3 · Thread</span></div>
+      <div class="spec-row"><span class="spec-k">Smart home</span><span class="spec-v">Matter 1.2 · HomeKit · Google Home</span></div>
+      <div class="spec-row"><span class="spec-k">Power</span><span class="spec-v">60W Qi wireless · USB-C PD fallback</span></div>
+      <div class="spec-row"><span class="spec-k">Diameter</span><span class="spec-v">⌀ 140mm × 165mm height</span></div>
+      <div class="spec-row"><span class="spec-k">Weight</span><span class="spec-v">340g (borosilicate + 7075 alloy)</span></div>
+      <div class="spec-row"><span class="spec-k">Edition size</span><span class="spec-v">First edition — 3,000 units, numbered</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ CTA ══════════════════════════════════════════════════════════ -->
+<section id="cta">
+  <div class="cta-glow"></div>
+  <p class="cta-eyebrow reveal">Limited First Edition</p>
+  <h2 class="cta-h2 reveal">Change the<br><em>quality of light</em></h2>
+  <div class="cta-actions reveal">
+    <button class="btn-cta-primary" onclick="sendPrompt('Tell me more about purchasing the LUMINOS ambient lighting system and early access')">Reserve Yours ↗</button>
+    <button class="btn-cta-secondary">Download Lookbook</button>
+  </div>
+  <p class="cta-price reveal">From <strong>$389</strong> · Ships Q2 2025 · Free worldwide delivery</p>
+</section>
+
+<!-- ══ FOOTER ══════════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">LUMINOS<span>.</span></div>
+      <p class="footer-tagline">Ambient intelligence for the designed life. Lausanne, Switzerland.</p>
+    </div>
+    <div>
+      <p class="footer-col-title">Product</p>
+      <ul class="footer-links">
+        <li><a href="#">Overview</a></li>
+        <li><a href="#">Specifications</a></li>
+        <li><a href="#">Modes</a></li>
+        <li><a href="#">App</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer-col-title">Studio</p>
+      <ul class="footer-links">
+        <li><a href="#">Vision</a></li>
+        <li><a href="#">Process</a></li>
+        <li><a href="#">Press</a></li>
+        <li><a href="#">Careers</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer-col-title">Support</p>
+      <ul class="footer-links">
+        <li><a href="#">Documentation</a></li>
+        <li><a href="#">Warranty</a></li>
+        <li><a href="#">Contact</a></li>
+        <li><a href="#">Privacy</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2025 Luminos Technologies SA · All rights reserved</span>
+    <span>Designed in Switzerland · Made with precision</span>
+  </div>
+</footer>
+
+<script>
+// ─── CURSOR ────────────────────────────────────────────────────
+const cur = document.getElementById('cur');
+const trail = document.getElementById('cur-trail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = mx + 'px';
+  cur.style.top = my + 'px';
+});
+(function loop() {
+  tx += (mx - tx) * .1;
+  ty += (my - ty) * .1;
+  trail.style.left = tx + 'px';
+  trail.style.top = ty + 'px';
+  requestAnimationFrame(loop);
+})();
+
+// hover effect
+document.querySelectorAll('a,button,[data-hover]').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cur.style.width = '10px';
+    cur.style.height = '10px';
+    cur.style.background = 'var(--amber-pale)';
+    trail.style.width = '52px';
+    trail.style.height = '52px';
+    trail.style.borderColor = 'rgba(232,164,74,.6)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cur.style.width = '6px';
+    cur.style.height = '6px';
+    cur.style.background = 'var(--amber)';
+    trail.style.width = '32px';
+    trail.style.height = '32px';
+    trail.style.borderColor = 'rgba(232,164,74,.45)';
+  });
+});
+
+// ─── NAV SCROLL ───────────────────────────────────────────────
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', scrollY > 60);
+});
+
+// ─── SCROLL REVEAL ────────────────────────────────────────────
+const revealObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+document.querySelectorAll('.reveal, .reveal-left, .reveal-scale').forEach(el => revealObs.observe(el));
+
+// feat cards
+const featObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.feat-card').forEach(el => featObs.observe(el));
+
+// ─── GALLERY SCROLL PROGRESS ──────────────────────────────────
+const galleryScroll = document.getElementById('galleryScroll');
+const galleryProgress = document.getElementById('galleryProgress');
+galleryScroll.addEventListener('scroll', () => {
+  const pct = galleryScroll.scrollLeft / (galleryScroll.scrollWidth - galleryScroll.clientWidth);
+  galleryProgress.style.width = (20 + pct * 80) + '%';
+});
+
+// ─── MODES TABS ───────────────────────────────────────────────
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const idx = tab.dataset.tab;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.mode-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelector(`.mode-panel[data-panel="${idx}"]`).classList.add('active');
+  });
+});
+
+// ─── HERO PARALLAX ────────────────────────────────────────────
+const orbWrap = document.querySelector('.hero-orb-wrap');
+const heroContent = document.querySelector('.hero-content');
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  if (orbWrap) {
+    orbWrap.style.transform = `translateY(calc(-50% + ${y * 0.3}px))`;
+    orbWrap.style.opacity = Math.max(0, 1 - y / 600);
+  }
+  if (heroContent) {
+    heroContent.style.transform = `translateY(${y * 0.15}px)`;
+    heroContent.style.opacity = Math.max(0, 1 - y / 500);
+  }
+});
+
+// ─── DUPLICATE MARQUEE ────────────────────────────────────────
+const mq = document.getElementById('mq');
+mq.innerHTML += mq.innerHTML;
+</script>
+</body>
+</html>
